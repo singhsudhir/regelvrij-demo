@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eyewish Rotterdam — Automation Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090d;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #232736;
+    --border2: #2d3347;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --muted2: #9ca3af;
+    --accent: #4f8ef7;
+    --accent2: #7c6af7;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --cyan: #22d3ee;
+    --orange: #fb923c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* HEADER */
+  .header {
+    margin-bottom: 40px;
+  }
+
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eyebrow::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 5vw, 42px);
+    line-height: 1.1;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .header-sub {
+    font-size: 14px;
+    color: var(--muted2);
+    max-width: 520px;
+    line-height: 1.6;
+  }
+
+  /* STAT ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 36px;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat:nth-child(1)::after { background: var(--accent); }
+  .stat:nth-child(2)::after { background: var(--green); }
+  .stat:nth-child(3)::after { background: var(--amber); }
+  .stat:nth-child(4)::after { background: var(--rose); }
+
+  .stat-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    color: var(--muted2);
+    transition: all 0.2s ease;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .tab:hover:not(.active) {
+    border-color: var(--border2);
+    color: var(--text);
+    background: var(--surface2);
+  }
+  .tab.active {
+    color: #fff;
+    border-color: transparent;
+  }
+  .tab[data-flow="intake"].active  { background: var(--accent); }
+  .tab[data-flow="lens"].active    { background: #7c6af7; }
+  .tab[data-flow="insurance"].active { background: #d97706; }
+  .tab[data-flow="recall"].active  { background: #059669; }
+
+  /* FLOW PANELS */
+  .flow-panel { display: none; }
+  .flow-panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .flow-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .flow-desc {
+    font-size: 13px;
+    color: var(--muted2);
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+
+  /* FLOW STEPS */
+  .steps { display: flex; flex-direction: column; }
+
+  .step {
+    display: flex;
+    gap: 16px;
+    position: relative;
+  }
+
+  .step-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    width: 48px;
+  }
+
+  .node {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .connector {
+    width: 1px;
+    flex: 1;
+    min-height: 20px;
+    border-left: 2px dashed var(--border2);
+    margin: 4px 0;
+  }
+
+  .card {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 8px;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: default;
+  }
+  .card:hover {
+    border-color: var(--border2);
+    transform: translateX(3px);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.3;
+  }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 6px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-trigger    { background: rgba(79,142,247,0.15); color: #4f8ef7; border: 1px solid rgba(79,142,247,0.3); }
+  .badge-ai         { background: rgba(124,106,247,0.15); color: #a78bfa; border: 1px solid rgba(124,106,247,0.3); }
+  .badge-action     { background: rgba(52,211,153,0.12); color: #34d399; border: 1px solid rgba(52,211,153,0.25); }
+  .badge-whatsapp   { background: rgba(251,191,36,0.12); color: #fbbf24; border: 1px solid rgba(251,191,36,0.25); }
+  .badge-insurance  { background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.3); }
+  .badge-logic      { background: rgba(34,211,238,0.12); color: #22d3ee; border: 1px solid rgba(34,211,238,0.25); }
+  .badge-crm        { background: rgba(248,113,113,0.12); color: #f87171; border: 1px solid rgba(248,113,113,0.25); }
+  .badge-result     { background: rgba(52,211,153,0.2); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.35); }
+
+  .card-desc {
+    font-size: 12px;
+    color: var(--muted2);
+    line-height: 1.6;
+  }
+
+  .code-block {
+    margin-top: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: #7dd3fc;
+    line-height: 1.8;
+  }
+  .code-block .hi { color: #86efac; }
+  .code-block .warn { color: #fbbf24; }
+  .code-block .err { color: #f87171; }
+  .code-block .dim { color: var(--muted); }
+
+  .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .chip {
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--muted2);
+  }
+
+  /* TIME BAR */
+  .time-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-top: 20px;
+  }
+  .time-bar-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .bar-label {
+    font-size: 12px;
+    color: var(--muted2);
+    width: 200px;
+    flex-shrink: 0;
+  }
+  .bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--bg);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .bar-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    width: 48px;
+    text-align: right;
+  }
+  .bar-total {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  /* RESULT CARD */
+  .result-card {
+    background: linear-gradient(135deg, rgba(52,211,153,0.08), rgba(79,142,247,0.08));
+    border: 1px solid rgba(52,211,153,0.25);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .result-text {
+    font-size: 13px;
+    color: var(--muted2);
+    line-height: 1.6;
+    flex: 1;
+    min-width: 200px;
+  }
+  .result-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    color: var(--green);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .result-num small {
+    display: block;
+    font-family: 'Outfit', sans-serif;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+    text-align: right;
+    margin-top: -4px;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .bar-label { width: 140px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="eyebrow">Automation Demo · Rotterdam</div>
+    <h1>Stop het <em>avondwerk</em>,<br>start automatiseren.</h1>
+    <p class="header-sub">4 flows die de meest pijnlijke admin van een opticien volledig automatiseren — gebouwd met n8n + Claude AI.</p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-num">14u</div>
+      <div class="stat-label">bespaard per week</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">€25K+</div>
+      <div class="stat-label">jaarlijkse waarde</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">4</div>
+      <div class="stat-label">geautomatiseerde flows</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">6 wk</div>
+      <div class="stat-label">break-even</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-flow="intake"  onclick="show('intake',this)">🆕 Nieuwe Klant</div>
+    <div class="tab"        data-flow="lens"     onclick="show('lens',this)">🔬 Bril Klaar?</div>
+    <div class="tab"        data-flow="insurance"onclick="show('insurance',this)">📋 Verzekering</div>
+    <div class="tab"        data-flow="recall"   onclick="show('recall',this)">🔁 Recall</div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- FLOW 1: NEW CUSTOMER                           -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="flow-panel active" id="panel-intake">
+    <div class="flow-title">Nieuwe klant & afspraak — 24/7</div>
+    <div class="flow-desc">Elke aanvraag via website, WhatsApp of Google Maps wordt automatisch afgehandeld. Ook als de winkel dicht is.</div>
+
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(79,142,247,0.12)">📋</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Trigger — Klant vraagt afspraak aan</div>
+            <div class="badge badge-trigger">Trigger</div>
+          </div>
+          <div class="card-desc">Via website form, WhatsApp-bericht of Google Maps "Afspraak maken". n8n vangt het op — dag en nacht, ook in het weekend.</div>
+          <div class="chips">
+            <span class="chip">🌐 Website form</span>
+            <span class="chip">💬 WhatsApp</span>
+            <span class="chip">📍 Google Business</span>
+            <span class="chip">📧 Email</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(124,106,247,0.12)">🧠</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">AI — Type afspraak & taal detecteren</div>
+            <div class="badge badge-ai">AI · Claude</div>
+          </div>
+          <div class="card-desc">Claude leest het bericht en bepaalt het afspraaktype, de taal van de klant en past de booking link en het antwoord hierop aan.</div>
+          <div class="code-block">
+            → <span class="hi">Type:</span> Oogmeting (nieuw recept)<br>
+            → <span class="hi">Duur:</span> 45 min gereserveerd<br>
+            → <span class="hi">Taal:</span> Nederlands<br>
+            → <span class="hi">Verzekeraar:</span> wordt gevraagd<br>
+            → <span class="hi">Booking link:</span> oogmeting.cal.com/eyewish
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(251,191,36,0.1)">📱</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">WhatsApp bevestiging + 2x herinnering</div>
+            <div class="badge badge-whatsapp">WhatsApp</div>
+          </div>
+          <div class="card-desc">Direct een bevestiging. Automatisch een herinnering 48 uur vóór + 2 uur vóór de afspraak. Klant kan makkelijk verzetten via link.</div>
+          <div class="code-block">
+            <span class="dim">"Hoi Sarah! ✅ Je oogmeting staat gepland op</span><br>
+            <span class="dim"> dinsdag 6 mei om 14:00 bij Eyewish Rotterdam.</span><br>
+            <span class="dim"> Neem je zorgpas mee! Verzetten? → [link]"</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(34,211,238,0.1)">↩️</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Annulering → Wachtlijst direct geactiveerd</div>
+            <div class="badge badge-logic">Logica</div>
+          </div>
+          <div class="card-desc">Klant annuleert? Slot direct vrijgegeven. Eerste persoon op de wachtlijst krijgt automatisch een WhatsApp-bericht — binnen seconden.</div>
+          <div class="code-block">
+            <span class="warn">Slot vrijgevallen: di 6 mei 14:00</span><br>
+            → Wachtlijst check: <span class="hi">Pieter de Vries gevonden</span><br>
+            → WhatsApp verstuurd:<br>
+            <span class="dim">  "Hey Pieter! Slot vrijgekomen: di 14:00</span><br>
+            <span class="dim">   Wil jij dit? → [Ja] [Nee] (2 uur geldig)"</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(248,113,113,0.1)">📁</div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Klantdossier automatisch aangemaakt</div>
+            <div class="badge badge-crm">CRM</div>
+          </div>
+          <div class="card-desc">Naam, contactgegevens, afspraaktype, verzekeraar en notities staan klaar in Airtable vóór de klant binnenstapt. Nul handmatige invoer.</div>
+          <div class="chips">
+            <span class="chip">🗄️ Airtable</span>
+            <span class="chip">📋 Google Sheets</span>
+            <span class="chip">💼 Optician software</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="time-bar">
+      <div class="time-bar-title">⏱ Tijdsbesparing — Flow 1</div>
+      <div class="bar-row">
+        <span class="bar-label">Afspraken inplannen & bevestigen</span>
+        <div class="bar-track"><div class="bar-fill" style="width:85%;background:linear-gradient(90deg,#4f8ef7,#7c6af7)"></div></div>
+        <span class="bar-val">~4 u/wk</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">No-shows & herboeken</span>
+        <div class="bar-track"><div class="bar-fill" style="width:55%;background:linear-gradient(90deg,#4f8ef7,#7c6af7)"></div></div>
+        <span class="bar-val">~2 u/wk</span>
+      </div>
+      <div class="bar-total">✅ ~6 uur/week bespaard op inplannen alleen</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- FLOW 2: GLASSES READY                          -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="flow-panel" id="panel-lens">
+    <div class="flow-title">Bril klaar? — Automatische statusupdates</div>
+    <div class="flow-desc">"Is mijn bril al klaar?" is de meest gestelde vraag in elke opticienszaak. Deze flow beantwoordt hem voordat klanten bellen.</div>
+
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(124,106,247,0.12)">📦</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Trigger — Order geplaatst bij leverancier</div>
+            <div class="badge badge-trigger">Trigger</div>
+          </div>
+          <div class="card-desc">Zodra een order wordt geplaatst bij Rodenstock, Essilor of Zeiss, registreert n8n dit automatisch met verwachte levertijd.</div>
+          <div class="chips">
+            <span class="chip">📦 Rodenstock</span>
+            <span class="chip">🔬 Essilor</span>
+            <span class="chip">👓 Zeiss</span>
+            <span class="chip">+ overige leveranciers</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(34,211,238,0.1)">🔍</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Dagelijkse automatische statuscheck (08:00)</div>
+            <div class="badge badge-logic">Auto Check</div>
+          </div>
+          <div class="card-desc">n8n checkt elke ochtend de orderstatus via email-parsing van leveranciersmails. Geen handmatig inloggen op portalen meer.</div>
+          <div class="code-block">
+            Order <span class="hi">#4521</span> — Maria Jansen<br>
+            Status: <span class="warn">In productie ⏳</span> · Verwacht: 3 mei<br>
+            <span class="dim">─────────────────────────────────</span><br>
+            Order <span class="hi">#4498</span> — Tom de Wit<br>
+            Status: <span class="hi">✅ GELEVERD</span> → actie vereist!
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(52,211,153,0.1)">📱</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Klant automatisch genotificeerd bij afhaling</div>
+            <div class="badge badge-action">Auto-Send</div>
+          </div>
+          <div class="card-desc">Zodra de bril klaar staat, krijgt de klant direct een WhatsApp. Ze bellen niet meer — ze komen gewoon langs.</div>
+          <div class="code-block">
+            <span class="dim">"Hoi Tom! 🎉 Goed nieuws —</span><br>
+            <span class="dim"> je nieuwe bril is klaar bij Eyewish Rotterdam!</span><br>
+            <span class="dim"> Kom langs ma–za tussen 9:00–18:00.</span><br>
+            <span class="dim"> Afspraak voor uitleg? → [optioneel]"</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(251,191,36,0.1)">⏰</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Niet opgehaald na 7 dagen → Vriendelijke nudge</div>
+            <div class="badge badge-whatsapp">Follow-up</div>
+          </div>
+          <div class="card-desc">Klant vergeten te komen? Na 7 dagen automatisch een vriendelijke herinnering. Voorkomt dat brillen weken ongehaald in de la liggen.</div>
+          <div class="code-block">
+            <span class="dim">"Hey Tom, je bril ligt al een weekje klaar 😊</span><br>
+            <span class="dim"> Vergeten? Geen probleem!</span><br>
+            <span class="dim"> Kom gerust langs of bel ons: 010-XXX XXXX"</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(248,113,113,0.1)">📊</div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Live order dashboard — altijd actueel</div>
+            <div class="badge badge-crm">Dashboard</div>
+          </div>
+          <div class="card-desc">Elke ochtend een overzicht: welke brillen verwacht worden, welke klaar zijn, welke nog niet zijn opgehaald. Geen Post-its, geen Excel-files.</div>
+          <div class="chips">
+            <span class="chip">📊 Airtable dashboard</span>
+            <span class="chip">📋 Google Sheets</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="time-bar">
+      <div class="time-bar-title">⏱ Tijdsbesparing — Flow 2</div>
+      <div class="bar-row">
+        <span class="bar-label">"Is mijn bril klaar?" telefoontjes</span>
+        <div class="bar-track"><div class="bar-fill" style="width:75%;background:linear-gradient(90deg,#7c6af7,#a78bfa)"></div></div>
+        <span class="bar-val">~3 u/wk</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Order tracking bij leveranciers</span>
+        <div class="bar-track"><div class="bar-fill" style="width:45%;background:linear-gradient(90deg,#7c6af7,#a78bfa)"></div></div>
+        <span class="bar-val">~2 u/wk</span>
+      </div>
+      <div class="bar-total">✅ ~5 uur/week bespaard op order communicatie</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- FLOW 3: INSURANCE                              -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="flow-panel" id="panel-insurance">
+    <div class="flow-title">Verzekering & declaraties — volledig automatisch</div>
+    <div class="flow-desc">Elke verzekeraar heeft andere regels. Claude kent ze allemaal en vult declaratieformulieren automatisch in voor de klant.</div>
+
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(251,146,60,0.12)">📋</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Trigger — Klant wil vergoeding aanvragen</div>
+            <div class="badge badge-insurance">Verzekering</div>
+          </div>
+          <div class="card-desc">Na aankoop vraagt de klant om hulp met hun zorgverzekeraar. Nu kost dit 10–15 minuten uitleg per klant. Straks: nul minuten.</div>
+          <div class="chips">
+            <span class="chip">🏥 Zilveren Kruis</span>
+            <span class="chip">🏥 VGZ</span>
+            <span class="chip">🏥 CZ</span>
+            <span class="chip">🏥 Menzis</span>
+            <span class="chip">🏥 ONVZ</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(124,106,247,0.12)">🧠</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">AI — Vergoeding berekenen op basis van polis</div>
+            <div class="badge badge-ai">AI · Claude</div>
+          </div>
+          <div class="card-desc">Claude berekent exact wat de klant terugkrijgt op basis van hun verzekeraar, pakket en aankoop. Geen handmatig opzoeken meer.</div>
+          <div class="code-block">
+            Klant: <span class="hi">Maria Jansen</span><br>
+            Verzekeraar: <span class="hi">Zilveren Kruis Aanvullend M</span><br>
+            Aankoop: Bril €385 (montuur €185 + glazen €200)<br>
+            <span class="dim">──────────────────────────────────────</span><br>
+            Basisverzekering: <span class="err">€0</span><br>
+            Aanvullend pakket M: max <span class="hi">€150</span> / 2 jaar<br>
+            → <span class="hi">Vergoeding: €150</span><br>
+            → Eigen bijdrage: €235<br>
+            → Formulier: <span class="hi">automatisch ingevuld ✓</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(52,211,153,0.1)">📄</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Declaratieformulier automatisch aangemaakt</div>
+            <div class="badge badge-action">PDF Auto</div>
+          </div>
+          <div class="card-desc">n8n genereert een pre-ingevuld PDF declaratieformulier met alle klantgegevens. De klant hoeft alleen te ondertekenen en op te sturen.</div>
+          <div class="code-block">
+            → <span class="hi">PDF gegenereerd:</span> declaratie_maria_jansen.pdf<br>
+            → <span class="hi">Verstuurd via:</span> WhatsApp + Email<br>
+            → <span class="hi">Kopie opgeslagen</span> in klantdossier<br>
+            → <span class="warn">Reminder na 14 dagen</span> als niet ingediend
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(251,191,36,0.1)">📱</div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Klant ontvangt alles via WhatsApp</div>
+            <div class="badge badge-whatsapp">WhatsApp</div>
+          </div>
+          <div class="card-desc">Klant krijgt in één bericht: vergoedingsoverzicht, ingevuld formulier en instructies om het in te dienen. Geen verdere uitleg nodig.</div>
+          <div class="code-block">
+            <span class="dim">"Hoi Maria! Hier is je vergoedingsoverzicht 📋</span><br>
+            <span class="dim"> Je krijgt </span><span class="hi">€150 terug</span><span class="dim"> van Zilveren Kruis.</span><br>
+            <span class="dim"> Bijgevoegd: je ingevulde declaratieformulier.</span><br>
+            <span class="dim"> Stuur dit naar: declaraties@zilverenkruis.nl ✉️</span><br>
+            <span class="dim"> Vragen? Wij helpen je graag! 😊"</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="time-bar">
+      <div class="time-bar-title">⏱ Tijdsbesparing — Flow 3</div>
+      <div class="bar-row">
+        <span class="bar-label">Verzekeringsuitleg per klant</span>
+        <div class="bar-track"><div class="bar-fill" style="width:65%;background:linear-gradient(90deg,#f97316,#fb923c)"></div></div>
+        <span class="bar-val">~2.5 u/wk</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Formulieren invullen & opsturen</span>
+        <div class="bar-track"><div class="bar-fill" style="width:40%;background:linear-gradient(90deg,#f97316,#fb923c)"></div></div>
+        <span class="bar-val">~1.5 u/wk</span>
+      </div>
+      <div class="bar-total">✅ ~4 uur/week bespaard op verzekeringsvragen</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- FLOW 4: RECALL                                 -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="flow-panel" id="panel-recall">
+    <div class="flow-title">2-jaar recall systeem — passieve omzet</div>
+    <div class="flow-desc">Klanten die 2 jaar geleden een bril kochten worden vergeten. Dit systeem haalt ze automatisch terug — terwijl jij slaapt.</div>
+
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(52,211,153,0.1)">🔍</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Trigger — Klant 2 jaar geleden geholpen</div>
+            <div class="badge badge-trigger">Trigger</div>
+          </div>
+          <div class="card-desc">n8n scant dagelijks de klantendatabase. Laatste bezoek ouder dan 2 jaar? Flow gestart. De verzekering is ook weer beschikbaar — dat is de haak.</div>
+          <div class="code-block">
+            Klant: <span class="hi">Pieter van Dam</span><br>
+            Laatste bezoek: <span class="warn">3 april 2023</span><br>
+            Laatste aankoop: Ray-Ban montuur + progressief<br>
+            Verzekering reset: <span class="hi">✅ april 2025</span><br>
+            → <span class="hi">Recall flow gestart</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(124,106,247,0.12)">🧠</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">AI — Persoonlijk recallbericht per klant</div>
+            <div class="badge badge-ai">AI · Claude</div>
+          </div>
+          <div class="card-desc">Claude schrijft een persoonlijk bericht dat refereert aan hun vorige aankoop én de beschikbare vergoeding benoemt. Geen generieke blast.</div>
+          <div class="code-block">
+            <span class="dim">"Hoi Pieter! Het is alweer 2 jaar geleden dat</span><br>
+            <span class="dim"> we je hielpen met je Ray-Ban bril. 👓</span><br>
+            <span class="dim"> Tijd voor een nieuwe oogmeting?</span><br>
+            <span class="dim"> </span><span class="hi">Goed nieuws: je zorgverzekering is weer beschikbaar!</span><br>
+            <span class="dim"> Plan gratis een meting in: [link] 📅"</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(251,191,36,0.1)">📱</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Verstuurd via WhatsApp (optimale timing)</div>
+            <div class="badge badge-whatsapp">WhatsApp</div>
+          </div>
+          <div class="card-desc">Verzonden op dinsdag of woensdag om 10:00 — aantoonbaar beste openingsrate. Email als fallback als er geen WhatsApp-nummer op file staat.</div>
+          <div class="chips">
+            <span class="chip">💬 WhatsApp Business API</span>
+            <span class="chip">📧 Email fallback</span>
+            <span class="chip">📅 Optimale timing</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(34,211,238,0.1)">⏳</div>
+          <div class="connector"></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Geen reactie → Follow-up reeks (automatisch)</div>
+            <div class="badge badge-logic">Logica</div>
+          </div>
+          <div class="card-desc">Geen reactie? Geen probleem. Een reeks vriendelijke berichten wordt automatisch verstuurd en stopt vanzelf als er geen interesse is.</div>
+          <div class="code-block">
+            Dag <span class="hi">0</span>:  Recall bericht #1 — verzekering angle<br>
+            Dag <span class="hi">10</span>: Geen reactie → Bericht #2 — nieuwe collectie<br>
+            Dag <span class="hi">30</span>: Geen reactie → Bericht #3 — laatste kans<br>
+            Dag <span class="hi">45</span>: <span class="warn">Status: Inactief</span> — stopt automatisch
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-left">
+          <div class="node" style="background:rgba(52,211,153,0.15)">💰</div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <div class="card-title">Resultaat — Passieve omzet teruggewonnen</div>
+            <div class="badge badge-result">Resultaat</div>
+          </div>
+          <div class="card-desc">800 klanten × 15% conversie = 120 extra bezoeken per jaar. Gemiddelde besteding €350 = €42.000 extra omzet. Volledig automatisch.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="result-card">
+      <div class="result-text">
+        <strong style="color:#fff">800 klanten in database</strong><br>
+        15% reageert op recall → 120 extra afspraken/jaar<br>
+        Gemiddelde opticienbesteding €350<br>
+        <span style="color:var(--green);font-weight:600">= €42.000 extra omzet — volledig automatisch</span>
+      </div>
+      <div>
+        <div class="result-num">€42K<small>extra omzet/jaar</small></div>
+      </div>
+    </div>
+
+    <div class="time-bar" style="margin-top:12px">
+      <div class="time-bar-title">⏱ Tijdsbesparing — Flow 4</div>
+      <div class="bar-row">
+        <span class="bar-label">Recall berichten schrijven & sturen</span>
+        <div class="bar-track"><div class="bar-fill" style="width:60%;background:linear-gradient(90deg,#34d399,#6ee7b7)"></div></div>
+        <span class="bar-val">~2 u/wk</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Follow-ups bijhouden</span>
+        <div class="bar-track"><div class="bar-fill" style="width:35%;background:linear-gradient(90deg,#34d399,#6ee7b7)"></div></div>
+        <span class="bar-val">~1 u/wk</span>
+      </div>
+      <div class="bar-total">✅ ~3 uur/week bespaard + €42K omzet toegevoegd</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function show(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.flow-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+</script>
+</body>
+</html>
